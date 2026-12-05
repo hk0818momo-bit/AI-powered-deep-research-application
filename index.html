@@ -85,7 +85,49 @@ a{color:#9db1ff}
   <button onclick="saveReport()">調査結果を保存</button>
   <div id="reports"></div>
 </div>
-</main>
+<section>
+  <h2>証拠・出典の管理</h2>
+
+  <label>調査テーマ</label>
+  <input id="evidenceTopic" type="text" placeholder="調査テーマ">
+
+  <label>出典名・資料名</label>
+  <input id="sourceName" type="text" placeholder="資料名">
+
+  <label>出典URL</label>
+  <input id="sourceUrl" type="url" placeholder="https://">
+
+  <label>資料の種類</label>
+  <select id="sourceType">
+    <option>一次資料</option>
+    <option>二次資料</option>
+    <option>その他</option>
+  </select>
+
+  <label>根拠の強さ</label>
+  <select id="evidenceStrength">
+    <option>強い</option>
+    <option>中程度</option>
+    <option>弱い</option>
+    <option>未評価</option>
+  </select>
+
+  <label>他の情報源との独立性</label>
+  <select id="independence">
+    <option>独立している</option>
+    <option>同じ情報源に依存している</option>
+    <option>不明</option>
+  </select>
+
+  <label>反証・矛盾する証拠</label>
+  <textarea id="counterEvidence" placeholder="反対の証拠や矛盾点"></textarea>
+
+  <label>未確認事項</label>
+  <textarea id="unverified" placeholder="まだ確認できていないこと"></textarea>
+
+  <button onclick="saveEvidence()">証拠を保存</button>
+  <div id="evidenceList"></div>
+</section></main>
 <script>
 let currentPrompt='';
 function generate(){
@@ -241,6 +283,89 @@ function viewReport(index){
 }
 
 showReports();
-</script>
+function saveEvidence() {
+  const evidence = {
+    topic: document.getElementById("evidenceTopic").value,
+    name: document.getElementById("sourceName").value,
+    url: document.getElementById("sourceUrl").value,
+    type: document.getElementById("sourceType").value,
+    strength: document.getElementById("evidenceStrength").value,
+    independence: document.getElementById("independence").value,
+    counter: document.getElementById("counterEvidence").value,
+    unverified: document.getElementById("unverified").value,
+    date: new Date().toLocaleString()
+  };
+
+  if (!evidence.topic || !evidence.name) {
+    alert("調査テーマと出典名を入力してください");
+    return;
+  }
+
+  const records = JSON.parse(
+    localStorage.getItem("deeptrace_evidence") || "[]"
+  );
+
+  records.push(evidence);
+
+  localStorage.setItem(
+    "deeptrace_evidence",
+    JSON.stringify(records)
+  );
+
+  alert("証拠を保存しました");
+  showEvidence();
+}
+
+function showEvidence() {
+  const records = JSON.parse(
+    localStorage.getItem("deeptrace_evidence") || "[]"
+  );
+
+  const area = document.getElementById("evidenceList");
+
+  area.innerHTML = records.map((item, index) => `
+    <div style="border:1px solid #999;padding:10px;margin:10px 0;">
+      <h3>${escapeEvidence(item.topic)}</h3>
+      <p>出典：${escapeEvidence(item.name)}</p>
+      <p>URL：${escapeEvidence(item.url)}</p>
+      <p>種類：${escapeEvidence(item.type)}</p>
+      <p>根拠：${escapeEvidence(item.strength)}</p>
+      <p>独立性：${escapeEvidence(item.independence)}</p>
+      <p>反証：${escapeEvidence(item.counter)}</p>
+      <p>未確認：${escapeEvidence(item.unverified)}</p>
+      <p>保存日時：${escapeEvidence(item.date)}</p>
+      <button onclick="deleteEvidence(${index})">削除</button>
+    </div>
+  `).join("");
+}
+
+function escapeEvidence(value) {
+  return String(value || "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function deleteEvidence(index) {
+  if (!confirm("この証拠記録を削除しますか？")) return;
+
+  const records = JSON.parse(
+    localStorage.getItem("deeptrace_evidence") || "[]"
+  );
+
+  records.splice(index, 1);
+
+  localStorage.setItem(
+    "deeptrace_evidence",
+    JSON.stringify(records)
+  );
+
+  showEvidence();
+}
+
+showEvidence();</script>
 </body>
 </html>
