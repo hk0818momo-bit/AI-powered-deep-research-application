@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEEPTRACE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#edf2ff;font-family:Arial,sans-serif;padding:22px}
+header{padding:20px 0;border-bottom:1px solid #394258}
+h1{letter-spacing:3px;font-size:27px;margin:0}
+.sub{color:#9eabc4;font-size:12px;letter-spacing:2px}
+main{max-width:650px;margin:30px auto}
+h2{font-size:22px}
+textarea{width:100%;height:130px;padding:15px;background:#1c2638;color:white;border:1px solid #53627d;border-radius:12px;font-size:16px}
+button{width:100%;padding:16px;margin-top:14px;border:0;border-radius:10px;background:#6c83ff;color:white;font-size:16px;font-weight:bold}
+.card{background:#1c2638;border:1px solid #394761;border-radius:12px;padding:17px;margin-top:18px}
+.muted{color:#aab6ce;font-size:13px;line-height:1.7}
+.step{padding:12px 0;border-bottom:1px solid #394258}
+input{width:100%;padding:12px;border-radius:8px;background:#101522;color:white;border:1px solid #53627d}
+</style>
+</head>
+<body>
+<header>
+<h1>DEEPTRACE</h1>
+<div class="sub">AI RESEARCH SYSTEM</div>
+</header>
+<main>
+<h2>真実の根源まで追跡する。</h2>
+<p class="muted">情報を集め、疑い、検証し、結論を導く調査システム。</p>
+<div class="card">
+<label>調査したいテーマ</label>
+<textarea id="topic" placeholder="例：FXで継続的に勝つトレーダーの共通点"></textarea>
+<button onclick="startResearch()">調査プロジェクトを作成</button>
+</div>
+<div id="result"></div>
+<div class="card">
+<b>調査の基本プロセス</b>
+<div class="step">01　問いの分解</div>
+<div class="step">02　情報・原典の追跡</div>
+<div class="step">03　証拠の信頼性評価</div>
+<div class="step">04　反対意見・反証の探索</div>
+<div class="step">05　数字・因果関係の検証</div>
+<div class="step">06　結論と未解決事項</div>
+</div>
+<div class="card">
+<b>保存した調査テーマ</b>
+<div id="saved" class="muted">まだありません。</div>
+</div>
+</main>
+<script>
+function startResearch(){
+ const topic=document.getElementById('topic').value.trim();
+ if(!topic){alert('調査テーマを入力してください');return;}
+ let projects=JSON.parse(localStorage.getItem('deeptrace')||'[]');
+ const project={topic:topic,date:new Date().toLocaleString('ja-JP')};
+ projects.unshift(project);
+ localStorage.setItem('deeptrace',JSON.stringify(projects));
+ document.getElementById('result').innerHTML=
+ '<div class="card"><b>調査プロジェクトを作成しました</b><p>'+escapeHTML(topic)+'</p><p class="muted">次は6つの調査工程に沿って証拠を集めます。</p></div>';
+ document.getElementById('topic').value='';
+ showSaved();
+}
+function escapeHTML(s){
+ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showSaved(){
+ let p=JSON.parse(localStorage.getItem('deeptrace')||'[]');
+ document.getElementById('saved').innerHTML=p.length?
+ p.map(x=>'<p>'+escapeHTML(x.topic)+'<br><small>'+escapeHTML(x.date)+'</small></p>').join(''):
+ 'まだありません。';
+}
+showSaved();
+</script>
+</body>
+</html>
