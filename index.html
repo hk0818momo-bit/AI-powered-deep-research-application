@@ -3,22 +3,28 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101522">
 <title>DEEPTRACE</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101522;color:#edf2ff;font-family:Arial,sans-serif;padding:22px}
-header{padding:20px 0;border-bottom:1px solid #394258}
-h1{letter-spacing:3px;font-size:27px;margin:0}
-.sub{color:#9eabc4;font-size:12px;letter-spacing:2px}
-main{max-width:650px;margin:30px auto}
+body{margin:0;background:#101522;color:#edf2ff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;padding:18px}
+header{max-width:700px;margin:auto;padding:20px 0;border-bottom:1px solid #394258}
+h1{letter-spacing:3px;margin:0;font-size:28px}
+.sub{color:#9eabc4;font-size:11px;letter-spacing:2px;margin-top:5px}
+main{max-width:700px;margin:25px auto}
 h2{font-size:22px}
-textarea{width:100%;height:130px;padding:15px;background:#1c2638;color:white;border:1px solid #53627d;border-radius:12px;font-size:16px}
-button{width:100%;padding:16px;margin-top:14px;border:0;border-radius:10px;background:#6c83ff;color:white;font-size:16px;font-weight:bold}
-.card{background:#1c2638;border:1px solid #394761;border-radius:12px;padding:17px;margin-top:18px}
+p{line-height:1.7}
 .muted{color:#aab6ce;font-size:13px;line-height:1.7}
-.step{padding:12px 0;border-bottom:1px solid #394258}
-input{width:100%;padding:12px;border-radius:8px;background:#101522;color:white;border:1px solid #53627d}
+.card{background:#1c2638;border:1px solid #394761;border-radius:13px;padding:16px;margin:16px 0}
+label{display:block;margin:12px 0 7px;font-size:14px}
+textarea,select{width:100%;padding:13px;border-radius:9px;background:#101522;color:white;border:1px solid #53627d;font-size:15px}
+textarea{height:115px}
+button{padding:14px;border:0;border-radius:9px;background:#6c83ff;color:white;font-weight:bold;font-size:15px;width:100%;margin-top:12px}
+.secondary{background:#35445f}
+.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#101522;border:1px solid #53627d;padding:13px;border-radius:9px;font-size:13px;line-height:1.7;max-height:420px;overflow:auto}
+.item{padding:12px 0;border-bottom:1px solid #394258}
+a{color:#9db1ff}
 </style>
 </head>
 <body>
@@ -28,48 +34,151 @@ input{width:100%;padding:12px;border-radius:8px;background:#101522;color:white;b
 </header>
 <main>
 <h2>真実の根源まで追跡する。</h2>
-<p class="muted">情報を集め、疑い、検証し、結論を導く調査システム。</p>
+<p class="muted">情報を集め、疑い、検証し、根拠に基づいて結論を導く。</p>
+
 <div class="card">
-<label>調査したいテーマ</label>
-<textarea id="topic" placeholder="例：FXで継続的に勝つトレーダーの共通点"></textarea>
-<button onclick="startResearch()">調査プロジェクトを作成</button>
+<b>調査プロジェクト</b>
+<label for="topic">調査したいテーマ</label>
+<textarea id="topic" placeholder="例：FXで継続的に勝っているトレーダーの共通点"></textarea>
+<label for="depth">調査の深さ</label>
+<select id="depth">
+<option value="標準調査">標準調査</option>
+<option value="徹底調査">徹底調査</option>
+<option value="専門的・学術的調査">専門的・学術的調査</option>
+</select>
+<button onclick="generate()">調査指示書を生成する</button>
 </div>
-<div id="result"></div>
+
+<div id="workspace" hidden>
+<div class="card">
+<b>生成された調査指示書</b>
+<p class="muted">下の文章をコピーしてChatGPTに送信してください。</p>
+<div id="prompt" class="output"></div>
+<button onclick="copyPrompt()">調査指示書をコピー</button>
+<button class="secondary" onclick="openChatGPT()">ChatGPTを開く</button>
+</div>
+</div>
+
 <div class="card">
 <b>調査の基本プロセス</b>
-<div class="step">01　問いの分解</div>
-<div class="step">02　情報・原典の追跡</div>
-<div class="step">03　証拠の信頼性評価</div>
-<div class="step">04　反対意見・反証の探索</div>
-<div class="step">05　数字・因果関係の検証</div>
-<div class="step">06　結論と未解決事項</div>
+<div class="item">01　問いの分解・主張の整理</div>
+<div class="item">02　関連情報・原典の追跡</div>
+<div class="item">03　証拠の信頼性と独立性</div>
+<div class="item">04　反対意見・反証の探索</div>
+<div class="item">05　数字・統計・因果関係の検証</div>
+<div class="item">06　結論・未解決事項・残余リスク</div>
 </div>
+
 <div class="card">
-<b>保存した調査テーマ</b>
+<b>保存した調査プロジェクト</b>
 <div id="saved" class="muted">まだありません。</div>
+<button class="secondary" onclick="clearHistory()">履歴をすべて削除</button>
 </div>
+<p class="muted">DEEPTRACE / 無料版プロトタイプ</p>
 </main>
 <script>
-function startResearch(){
- const topic=document.getElementById('topic').value.trim();
- if(!topic){alert('調査テーマを入力してください');return;}
- let projects=JSON.parse(localStorage.getItem('deeptrace')||'[]');
- const project={topic:topic,date:new Date().toLocaleString('ja-JP')};
- projects.unshift(project);
- localStorage.setItem('deeptrace',JSON.stringify(projects));
- document.getElementById('result').innerHTML=
- '<div class="card"><b>調査プロジェクトを作成しました</b><p>'+escapeHTML(topic)+'</p><p class="muted">次は6つの調査工程に沿って証拠を集めます。</p></div>';
- document.getElementById('topic').value='';
- showSaved();
+let currentPrompt='';
+function generate(){
+const topic=document.getElementById('topic').value.trim();
+const depth=document.getElementById('depth').value;
+if(!topic){alert('調査テーマを入力してください');return;}
+currentPrompt=`あなたは厳密な調査・検証を行うリサーチャーです。
+以下のテーマについて${depth}を実施してください。
+
+【調査テーマ】
+${topic}
+
+【最重要ルール】
+・事実、推論、仮説、意見を明確に分ける。
+・確認できないことを確認済みと表現しない。
+・存在しない出典、URL、数字、引用を絶対に作らない。
+・検索しただけ、資料を取得しただけ、内容を検証したことを区別する。
+・情報源の独立性を確認する。同じ発表やデータを転載した記事を独立した証拠として数えない。
+・一次資料を優先するが、一次資料も利害関係や調査方法を検証する。
+・都合のよい情報だけを集めない。
+・反対意見と最も強い反証を必ず調べる。
+・情報が不足する場合は不足と明記する。
+
+【調査工程】
+
+1. 問いの分解
+テーマを検証可能な小さな主張に分ける。定義、前提、対象範囲、期間を明確にする。
+
+2. 情報の発掘
+賛成、反対、別の説明の3方向から検索する。関連研究、公式資料、原典、引用元、著者、データ提供元をたどる。
+
+3. 原典確認
+重要な主張ごとに元資料を探す。原文の該当箇所と、主張が本当に裏付けられているかを確認する。
+
+4. 証拠評価
+各証拠について、直接性、信頼性、独立性、調査方法、鮮度、限界を別々に評価する。
+
+5. 反証
+結論が間違っているとすれば何が原因かを考える。最も強い反対仮説、反例、失敗事例を探す。結論を覆す条件を明記する。
+
+6. 数値・因果検証
+母数、期間、比較対象、計算方法、欠測、選択バイアス、交絡、逆因果、費用を確認する。可能なら再計算する。
+
+7. 独立性監査
+同一の元データ、資金源、著者、引用ネットワークに依存していないか調べる。同じAI内の反対役だけを独立監査とみなさない。
+
+8. 最終評価
+主張ごとに「確認済み」「一部確認」「未確認」「反証あり」に分類する。
+
+【最終レポートの形式】
+A. 結論の要約
+B. 確認された事実
+C. 主張別の証拠と出典URL
+D. 賛成側の最強の根拠
+E. 反対側の最強の根拠
+F. 数値・因果関係の検証
+G. 情報源の独立性
+H. 未確認事項と調査の限界
+I. 結論が覆る条件
+J. 現時点で最も妥当な結論
+K. 追加調査が必要な点
+
+【出典の条件】
+実際に閲覧できた資料だけを引用する。出典名、発行元、公開日、URL、裏付ける主張を示す。閲覧できない資料は未確認とする。
+
+最後に、自分の調査の弱点と見落としの可能性を自己監査してください。`;
+
+document.getElementById('prompt').textContent=currentPrompt;
+document.getElementById('workspace').hidden=false;
+let list=JSON.parse(localStorage.getItem('deeptrace')||'[]');
+list.unshift({topic,date:new Date().toLocaleString('ja-JP')});
+localStorage.setItem('deeptrace',JSON.stringify(list.slice(0,30)));
+showSaved();
 }
-function escapeHTML(s){
- return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function copyPrompt(){
+if(navigator.clipboard){
+navigator.clipboard.writeText(currentPrompt).then(()=>alert('コピーしました')).catch(()=>fallbackCopy());
+}else{fallbackCopy();}
+}
+function fallbackCopy(){
+const el=document.createElement('textarea');
+el.value=currentPrompt;
+document.body.appendChild(el);
+el.select();
+document.execCommand('copy');
+el.remove();
+alert('コピーしました');
+}
+function openChatGPT(){
+window.open('https://chatgpt.com/','_blank');
 }
 function showSaved(){
- let p=JSON.parse(localStorage.getItem('deeptrace')||'[]');
- document.getElementById('saved').innerHTML=p.length?
- p.map(x=>'<p>'+escapeHTML(x.topic)+'<br><small>'+escapeHTML(x.date)+'</small></p>').join(''):
- 'まだありません。';
+const list=JSON.parse(localStorage.getItem('deeptrace')||'[]');
+document.getElementById('saved').innerHTML=list.length?
+list.map(x=>'<div class="item">'+escapeHTML(x.topic)+'<br><small>'+escapeHTML(x.date)+'</small></div>').join(''):'まだありません。';
+}
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function clearHistory(){
+if(confirm('調査履歴をすべて削除しますか？')){
+localStorage.removeItem('deeptrace');showSaved();
+}
 }
 showSaved();
 </script>
