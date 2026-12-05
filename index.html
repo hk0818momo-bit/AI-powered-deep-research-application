@@ -75,6 +75,16 @@ a{color:#9db1ff}
 <button class="secondary" onclick="clearHistory()">履歴をすべて削除</button>
 </div>
 <p class="muted">DEEPTRACE / 無料版プロトタイプ</p>
+
+<div class="card">
+  <b>調査結果を保存する</b>
+  <label for="resultTopic">調査テーマ</label>
+  <input id="resultTopic" placeholder="調査テーマを入力">
+  <label for="researchResult">調査レポート</label>
+  <textarea id="researchResult" placeholder="ChatGPTで調査した結果を貼り付け"></textarea>
+  <button onclick="saveReport()">調査結果を保存</button>
+  <div id="reports"></div>
+</div>
 </main>
 <script>
 let currentPrompt='';
@@ -181,6 +191,56 @@ localStorage.removeItem('deeptrace');showSaved();
 }
 }
 showSaved();
+
+function saveReport(){
+  const topic=document.getElementById('resultTopic').value.trim();
+  const result=document.getElementById('researchResult').value.trim();
+
+  if(!topic || !result){
+    alert('テーマと調査結果を入力してください');
+    return;
+  }
+
+  let reports=JSON.parse(localStorage.getItem('deeptrace_reports')||'[]');
+
+  reports.unshift({
+    topic:topic,
+    result:result,
+    date:new Date().toLocaleString('ja-JP')
+  });
+
+  localStorage.setItem('deeptrace_reports',JSON.stringify(reports));
+
+  document.getElementById('resultTopic').value='';
+  document.getElementById('researchResult').value='';
+
+  showReports();
+  alert('調査結果を保存しました');
+}
+
+function showReports(){
+  const reports=JSON.parse(localStorage.getItem('deeptrace_reports')||'[]');
+  const area=document.getElementById('reports');
+
+  area.innerHTML=reports.length
+    ? reports.map((r,i)=>`
+      <div class="item">
+        <b>${escapeHTML(r.topic)}</b>
+        <p class="muted">${escapeHTML(r.date)}</p>
+        <button class="secondary" onclick="viewReport(${i})">レポートを読む</button>
+      </div>
+    `).join('')
+    : '<p class="muted">保存したレポートはありません。</p>';
+}
+
+function viewReport(index){
+  const reports=JSON.parse(localStorage.getItem('deeptrace_reports')||'[]');
+  const r=reports[index];
+  if(!r)return;
+  alert(r.topic+'\n\n'+r.result);
+}
+
+showReports();
 </script>
 </body>
 </html>
