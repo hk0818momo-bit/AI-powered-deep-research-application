@@ -102,7 +102,31 @@ a{color:#9db1ff}
     <option>一次資料</option>
     <option>二次資料</option>
     <option>その他</option>
-  </select>
+  <hr>
+<h3>証拠の総合評価</h3>
+
+<label>評価する調査テーマ</label>
+<input id="reviewTopic" type="text" placeholder="調査テーマ">
+
+<label>証拠全体から見た結論</label>
+<select id="reviewConclusion">
+  <option>支持</option>
+  <option>反証</option>
+  <option>判断保留</option>
+</select>
+
+<label>結論の理由</label>
+<textarea id="reviewReason" placeholder="なぜこの結論になったのか"></textarea>
+
+<label>証拠の弱点・注意点</label>
+<textarea id="reviewWeakness" placeholder="偏り、独立性不足、資料不足など"></textarea>
+
+<label>追加で必要な調査</label>
+<textarea id="reviewNext" placeholder="次に確認すべき資料や事実"></textarea>
+
+<button onclick="saveReview()">総合評価を保存</button>
+
+<div id="reviewList"></div></select>
 
   <label>根拠の強さ</label>
   <select id="evidenceStrength">
@@ -366,6 +390,73 @@ function deleteEvidence(index) {
   showEvidence();
 }
 
-showEvidence();</script>
+showEvidence();function saveReview() {
+  const review = {
+    topic: document.getElementById("reviewTopic").value,
+    conclusion: document.getElementById("reviewConclusion").value,
+    reason: document.getElementById("reviewReason").value,
+    weakness: document.getElementById("reviewWeakness").value,
+    next: document.getElementById("reviewNext").value,
+    date: new Date().toLocaleString()
+  };
+
+  if (!review.topic || !review.reason) {
+    alert("調査テーマと結論の理由を入力してください");
+    return;
+  }
+
+  const reviews = JSON.parse(
+    localStorage.getItem("deeptrace_reviews") || "[]"
+  );
+
+  reviews.push(review);
+
+  localStorage.setItem(
+    "deeptrace_reviews",
+    JSON.stringify(reviews)
+  );
+
+  alert("総合評価を保存しました");
+  showReviews();
+}
+
+function showReviews() {
+  const reviews = JSON.parse(
+    localStorage.getItem("deeptrace_reviews") || "[]"
+  );
+
+  const area = document.getElementById("reviewList");
+
+  area.innerHTML = reviews.map((item, index) => `
+    <div style="border:1px solid #999;padding:10px;margin:10px 0;">
+      <h3>${escapeEvidence(item.topic)}</h3>
+      <p>結論：${escapeEvidence(item.conclusion)}</p>
+      <p>理由：${escapeEvidence(item.reason)}</p>
+      <p>弱点：${escapeEvidence(item.weakness)}</p>
+      <p>追加調査：${escapeEvidence(item.next)}</p>
+      <p>保存日時：${escapeEvidence(item.date)}</p>
+      <button onclick="deleteReview(${index})">削除</button>
+    </div>
+  `).join("");
+}
+
+function deleteReview(index) {
+  if (!confirm("この総合評価を削除しますか？")) return;
+
+  const reviews = JSON.parse(
+    localStorage.getItem("deeptrace_reviews") || "[]"
+  );
+
+  reviews.splice(index, 1);
+
+  localStorage.setItem(
+    "deeptrace_reviews",
+    JSON.stringify(reviews)
+  );
+
+  showReviews();
+}
+
+showReviews();</script>
 </body>
 </html>
